@@ -1,0 +1,208 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// For Supabase / PostgreSQL production deployment, change provider to "postgresql"
+// and point DATABASE_URL to your PostgreSQL connection string.
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("STAFF") // ADMIN | STAFF
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  redeemedTickets Ticket[] @relation("RedeemedByUser")
+}
+
+model Event {
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  title            String
+  subtitle         String?
+  description      String
+  eventDate        DateTime
+  dateDisplay      String
+  location         String   @default("Lagos, Nigeria")
+  logoUrl          String?
+  status           String   @default("PUBLISHED") // DRAFT | PUBLISHED | ARCHIVED
+  isFeatured       Boolean  @default(false)
+  activitiesJson   String   @default("[]")
+  programmeStatus  String   @default("COMING_SOON") // COMING_SOON | PUBLISHED
+  programmeJson    String   @default("[]")
+  galleryJson      String   @default("[]")
+  vendorSpacesJson String   @default("[]")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  ticketTypes             TicketType[]
+  orders                  TicketOrder[]
+  tickets                 Ticket[]
+  payments                Payment[]
+  vendorApplications      VendorApplication[]
+  participantApplications ParticipantApplication[]
+  sponsorshipEnquiries    SponsorshipEnquiry[]
+}
+
+model TicketType {
+  id          String   @id @default(cuid())
+  eventId     String
+  name        String
+  description String
+  priceNgn    Int
+  capacity    Int?
+  soldCount   Int      @default(0)
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  event      Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  orderItems TicketOrderItem[]
+  tickets    Ticket[]
+}
+
+model TicketOrder {
+  id             String   @id @default(cuid())
+  orderReference String   @unique
+  eventId        String
+  buyerName      String
+  buyerEmail     String
+  buyerPhone     String
+  totalAmountNgn Int
+  status         String   @default("PENDING") // PENDING | PAID | FAILED
+  emailSent      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  event   Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  items   TicketOrderItem[]
+  tickets Ticket[]
+  payment Payment?
+}
+
+model TicketOrderItem {
+  id             String @id @default(cuid())
+  orderId        String
+  ticketTypeId   String
+  ticketTypeName String
+  unitPriceNgn   Int
+  quantity       Int
+  subtotalNgn    Int
+
+  order      TicketOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  ticketType TicketType  @relation(fields: [ticketTypeId], references: [id])
+}
+
+model Ticket {
+  id               String    @id @default(cuid())
+  bookingReference String    @unique
+  qrToken          String    @unique
+  orderId          String
+  eventId          String
+  ticketTypeId     String
+  ticketTypeName   String
+  holderName       String
+  holderEmail      String
+  holderPhone      String
+  status           String    @default("VALID") // VALID | REDEEMED | CANCELLED
+  redeemedAt       DateTime?
+  redeemedByUserId String?
+  createdAt        DateTime  @default(now())
+
+  order          TicketOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  event          Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  ticketType     TicketType  @relation(fields: [ticketTypeId], references: [id])
+  redeemedByUser User?       @relation("RedeemedByUser", fields: [redeemedByUserId], references: [id])
+}
+
+model Payment {
+  id                String    @id @default(cuid())
+  orderId           String    @unique
+  eventId           String
+  provider          String    @default("PAYSTACK") // PAYSTACK | FLUTTERWAVE
+  providerReference String    @unique
+  amountNgn         Int
+  currency          String    @default("NGN")
+  status            String    @default("PENDING") // PENDING | SUCCESS | FAILED
+  gatewayResponse   String?
+  rawPayloadJson    String?
+  verifiedAt        DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  order TicketOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  event Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+}
+
+model VendorApplication {
+  id                 String   @id @default(cuid())
+  applicationRef     String   @unique
+  eventId            String
+  businessName       String
+  contactName        String
+  email              String
+  phone              String
+  category           String
+  spaceTier          String // STANDARD | PREMIUM
+  spacePriceNgn      Int
+  description        String
+  instagramOrWebsite String?
+  status             String   @default("PENDING") // PENDING | APPROVED | REJECTED
+  adminNotes         String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+}
+
+model ParticipantApplication {
+  id               String   @id @default(cuid())
+  applicationRef   String   @unique
+  eventId          String
+  category         String
+  applicantName    String
+  groupOrStageName String?
+  email            String
+  phone            String
+  socialLink       String?
+  bioOrPitch       String
+  status           String   @default("PENDING") // PENDING | APPROVED | REJECTED
+  adminNotes       String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+}
+
+model SponsorshipEnquiry {
+  id              String   @id @default(cuid())
+  enquiryRef      String   @unique
+  eventId         String?
+  companyName     String
+  contactName     String
+  email           String
+  phone           String
+  partnershipType String
+  message         String
+  status          String   @default("NEW") // NEW | REVIEWED | APPROVED | DECLINED
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  event Event? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  createdAt DateTime @default(now())
+}

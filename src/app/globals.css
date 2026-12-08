@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+:root {
+  --ut-blue: #0053fa;
+  --ut-black: #000000;
+  --ut-offwhite: #f3eadf;
+  --ut-charcoal: #15151a;
+  --ut-grey: #9aa0b5;
+}
+
+@theme inline {
+  --color-ut-blue: var(--ut-blue);
+  --color-ut-black: var(--ut-black);
+  --color-ut-offwhite: var(--ut-offwhite);
+  --color-ut-charcoal: var(--ut-charcoal);
+  --color-ut-grey: var(--ut-grey);
+  --font-display: var(--font-syne), system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #f3eadf;
+  color: #000000;
+  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-syne), system-ui, sans-serif;
+}
+
+.ut-reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ut-reveal.ut-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ut-lift {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease;
+}
+
+.ut-lift:hover {
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .ut-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .ut-lift,
+  .ut-lift:hover {
+    transform: none;
+    transition: none;
+  }
+}
